@@ -148,7 +148,7 @@ void list_process(){
             char path_process[256];
             sprintf(path_process, "/proc/%d/status", pid);
             FILE *process_file = fopen(path_process, "r");
-            if(process_dir){
+            if(process_file != NULL){
                 char line[256];
                 char name[256] = "Unknown";
                 long memory = 0;
