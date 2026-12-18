@@ -23,13 +23,13 @@ No external libraries are required.
 ## Compilation
 
 ```bash
-cc    task.c
+gcc -Wall -Wextra -Wpedantic -g task.c -o task
 ```
 
 ## Usage
 
 ```bash
-./task.c
+./task
 ```
 Very Simple!
 
@@ -41,8 +41,8 @@ The program obtains system information directly from the Linux kernel through th
 
 | File | Purpose |
 |---|---|
-| `/proc/stat` | CPU time accounting |
-| `/proc/meminfo` | Memory and swap statistics |
+| `/proc/stat` | CPU time accounting | Solved
+| `/proc/meminfo` | Memory and swap statistics | 
 | `/proc/[pid]/status` | Process information |
 
 CPU utilization is calculated by comparing accumulated CPU time counters between consecutive readings.

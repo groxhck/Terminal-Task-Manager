@@ -5,7 +5,7 @@
 #include <ctype.h>
 #include <unistd.h>
 
-#define MAX_PROCESS 15
+#define MAX_PROCESS 25
 
 typedef struct data_manager
 {
@@ -66,7 +66,7 @@ void get_cpu_status(){
 
     double cpu_usage = 100.0 * (delta_total - delta_idle ) / delta_total;
     
-    printf("CPU USAGE: %.2f%\n", cpu_usage);
+    printf("CPU USAGE: %.2f%%\n", cpu_usage);
     // 
     previous_total = current_total;
     previous_idle = current_idle;
@@ -139,14 +139,29 @@ int is_number(const char *str){
 }
 
 // Processos do sistema
+int compare(const void *a, const void *b){
+    const data_manager *p1 = a;
+    const data_manager *p2 = b;
+
+    if (p1 -> memory_status > p2->memory_status) return -1;
+    if (p1 -> memory_status < p2 -> memory_status) return 1;
+
+    return 0;
+}
 
 void list_process(){
     DIR *process_dir;
     struct  dirent *entry;
-    data_manager processes[MAX_PROCESS];
+    int capacity = 32;
+    data_manager *processes = malloc(capacity * sizeof(data_manager));
+    if(processes == NULL){
+        perror("Process Error");
+        return;
+    }
+
     int count = 0;
     process_dir = opendir("/proc");
-    while((entry = readdir(process_dir)) != NULL && count < MAX_PROCESS){
+    while((entry = readdir(process_dir)) != NULL){
         if(is_number(entry->d_name)){
             int pid = atoi(entry->d_name);
             char path_process[256];
@@ -164,34 +179,56 @@ void list_process(){
                         sscanf(line,"VmRSS:\t%ld",&memory);
                     }
                 }
-                processes[count].pid = pid;
+                if ( count == capacity){
+                    capacity *= 2;
 
+                    data_manager *temp = realloc(processes, capacity * sizeof(data_manager));
+
+
+                    if(temp == NULL){
+                        perror("Process capacity rechead");
+                        free(processes);
+                        fclose(process_file);
+                        closedir(process_dir);
+                        return;
+                    }
+
+                    processes = temp;
+
+
+                }
+
+                processes[count].pid = pid;
                 strcpy(processes[count].name, name);
                 processes[count].memory_status = memory;
-
                 count++;
 
                 fclose(process_file);
+            
             }
         }
     }
 
     closedir(process_dir);
 
+    qsort(processes, count, sizeof(data_manager), compare);
+
     printf("\n%-10s %-30s %-15s\n", "PID", "Process","RAM[MiB]");
 
-    for (int i = 0; i < count; i++){
+    for (int i = 0; i < count && i < MAX_PROCESS; i++){
 
         printf("%-10d %-30s %-15.2f\n",processes[i].pid,
         processes[i].name,
         processes[i].memory_status / 1024.0);
     }
+    free(processes);
 
 }
 int main(){
-    
+    printf("\033[2J");
+
     while(1){
-        printf("\033[2j\033[H");
+        printf("\033[H");
         printf("========================================\n");
         printf("      TERMINAL TASK MANAGER (C)\n");
         printf("========================================\n\n");
@@ -203,7 +240,8 @@ int main(){
         printf("\n");
 
         list_process();
-
+        printf("\033[J");
+        fflush(stdout);
         sleep(2);
     
 
