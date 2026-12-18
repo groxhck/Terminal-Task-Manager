@@ -23,7 +23,7 @@ No external libraries are required.
 ## Compilation
 
 ```bash
-cc task.c
+cc    task.c
 ```
 
 ## Usage

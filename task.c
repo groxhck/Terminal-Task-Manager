@@ -43,16 +43,22 @@ void get_cpu_status(){
     }
     fgets(BUFFER, sizeof(BUFFER),cpu_file);
     
-    sscanf(BUFFER, " cpu %llu %llu %llu %llu %llu ", &cpu.user, &cpu.nice, &cpu.system, &cpu.idle , &cpu.iowait, &cpu.irq, &cpu.softirq); // Inserindo modulos que faltavan iowait irq e softirq  
+    sscanf(BUFFER, " cpu %llu %llu %llu %llu %llu %llu %llu ", &cpu.user, 
+        &cpu.nice,
+         &cpu.system,
+          &cpu.idle , 
+          &cpu.iowait,
+           &cpu.irq, 
+           &cpu.softirq); // Inserindo modulos que faltavan iowait irq e softirq  
    
    static unsigned long long previous_total = 0;
    static unsigned long long previous_idle = 0;
 
 
    // Aqui vou tentar receber o valores atuais do /proc/stat
-   unsigned long long current_total = cpu.user + cpu.nice + cpu.system + cpu.idle;
+   unsigned long long current_total = cpu.user + cpu.nice + cpu.system + cpu.idle + cpu.iowait + cpu.irq + cpu.softirq;
 
-   unsigned long long current_idle = cpu.idle;
+   unsigned long long current_idle = cpu.idle + cpu.iowait;
 
     unsigned long long delta_total = current_total - previous_total;
 
@@ -60,7 +66,7 @@ void get_cpu_status(){
 
     double cpu_usage = 100.0 * (delta_total - delta_idle ) / delta_total;
     
-    printf("CPU USAGE: %.2f%%\n", cpu_usage);
+    printf("CPU USAGE: %.2f%\n", cpu_usage);
     // 
     previous_total = current_total;
     previous_idle = current_idle;
@@ -185,7 +191,7 @@ void list_process(){
 int main(){
     
     while(1){
-        print("\033[]")
+        printf("\033[2j\033[H");
         printf("========================================\n");
         printf("      TERMINAL TASK MANAGER (C)\n");
         printf("========================================\n\n");
