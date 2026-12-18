@@ -13,7 +13,7 @@ typedef struct data_manager
     char name[256];
     long memory_status;
 }data_manager;
-
+ 
 
 // Adicionar os stats da CPU
 //
@@ -22,6 +22,9 @@ struct  cpu_sets{
 	unsigned long long  nice;
 	unsigned long long  system;
 	unsigned long long  idle;
+    unsigned long long  iowait;
+    unsigned long long  irq;
+    unsigned long long  softirq;
 };
 
 
@@ -40,7 +43,7 @@ void get_cpu_status(){
     }
     fgets(BUFFER, sizeof(BUFFER),cpu_file);
     
-    sscanf(BUFFER, " cpu %llu %llu %llu %llu", &cpu.user, &cpu.nice, &cpu.system, &cpu.idle);
+    sscanf(BUFFER, " cpu %llu %llu %llu %llu %llu ", &cpu.user, &cpu.nice, &cpu.system, &cpu.idle , &cpu.iowait, &cpu.irq, &cpu.softirq); // Inserindo modulos que faltavan iowait irq e softirq  
    
    static unsigned long long previous_total = 0;
    static unsigned long long previous_idle = 0;
@@ -56,6 +59,7 @@ void get_cpu_status(){
     unsigned long long delta_idle = current_idle - previous_idle;
 
     double cpu_usage = 100.0 * (delta_total - delta_idle ) / delta_total;
+    
     printf("CPU USAGE: %.2f%%\n", cpu_usage);
     // 
     previous_total = current_total;
@@ -75,9 +79,6 @@ void get_memory_usage(){
     long mem_swaptotl = 0;
     long mem_swapfree = 0;
     long mem_swapcach = 0;
-
-    
-    
     char label[256]; 
     long value;
     char unit[32];
@@ -88,8 +89,6 @@ void get_memory_usage(){
     if(memory_file == NULL){
     	perror("meminfo dont found");
     }
-
-
 
     while (fscanf(memory_file, "%s %ld %s", label, &value, unit) != EOF){
         if(strcmp(label,"MemTotal:") == 0){
@@ -134,14 +133,13 @@ int is_number(const char *str){
 }
 
 // Processos do sistema
+
 void list_process(){
     DIR *process_dir;
     struct  dirent *entry;
     data_manager processes[MAX_PROCESS];
     int count = 0;
-
     process_dir = opendir("/proc");
-
     while((entry = readdir(process_dir)) != NULL && count < MAX_PROCESS){
         if(is_number(entry->d_name)){
             int pid = atoi(entry->d_name);
@@ -152,7 +150,6 @@ void list_process(){
                 char line[256];
                 char name[256] = "Unknown";
                 long memory = 0;
-
                 while (fgets(line, sizeof(line), process_file)){
                     if(strncmp(line, "Name:", 5)==0){
                         sscanf(line, "Name:\t%s", name);
@@ -175,21 +172,20 @@ void list_process(){
 
     closedir(process_dir);
 
-    printf("\n%-10s %-30s %-15s\n", "PID", "Process");
+    printf("\n%-10s %-30s %-15s\n", "PID", "Process","RAM[MiB]");
 
     for (int i = 0; i < count; i++){
 
-        printf("%-10d %-30s\n",
-            processes[i].pid,
-            processes[i].name);
+        printf("%-10d %-30s %-15.2f\n",processes[i].pid,
+        processes[i].name,
+        processes[i].memory_status / 1024.0);
     }
 
 }
 int main(){
     
     while(1){
-        system("clear");
-
+        print("\033[]")
         printf("========================================\n");
         printf("      TERMINAL TASK MANAGER (C)\n");
         printf("========================================\n\n");
